@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Inventory System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <nav class="bg-blue-600 p-4 text-white shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">IT Support Assets</h1>
+            <div class="space-x-4">
+                <button onclick="switchTab('inventory')" class="hover:underline">Inventory</button>
+                <button onclick="switchTab('allocation')" class="hover:underline">User Allocation</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+        <div id="form-section" class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 id="form-title" class="text-lg font-bold mb-4 text-gray-700">Tambah Barang Baru</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" id="itemName" placeholder="Nama Barang (ex: Laptop Dell)" class="border p-2 rounded">
+                <input type="text" id="serialNumber" placeholder="Serial Number" class="border p-2 rounded">
+                <select id="status" class="border p-2 rounded">
+                    <option value="Available">Available</option>
+                    <option value="In Use">In Use</option>
+                    <option value="Broken">Broken</option>
+                </select>
+                <button onclick="addItem()" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 transition">Simpan Asset</button>
+            </div>
+        </div>
+
+        <div id="inventory-tab" class="bg-white rounded-lg shadow-md overflow-hidden">
+            <table class="w-full text-left">
+                <thead class="bg-gray-200 text-gray-700">
+                    <tr>
+                        <th class="p-4">Nama Barang</th>
+                        <th class="p-4">Serial Number</th>
+                        <th class="p-4">Status</th>
+                        <th class="p-4">User / Lokasi</th>
+                        <th class="p-4">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="assetTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let assets = JSON.parse(localStorage.getItem('it_assets')) || [];
+
+        function addItem() {
+            const name = document.getElementById('itemName').value;
+            const sn = document.getElementById('serialNumber').value;
+            const status = document.getElementById('status').value;
+
+            if(name && sn) {
+                const newAsset = { id: Date.now(), name, sn, status, user: '-' };
+                assets.push(newAsset);
+                saveAndRender();
+                clearInputs();
+            } else {
+                alert("Mohon isi nama dan serial number!");
+            }
+        }
+
+        function deleteItem(id) {
+            assets = assets.filter(asset => asset.id !== id);
+            saveAndRender();
+        }
+
+        function assignUser(id) {
+            const userName = prompt("Masukkan nama user yang menerima asset:");
+            if(userName) {
+                assets = assets.map(asset => {
+                    if(asset.id === id) {
+                        return {...asset, user: userName, status: 'In Use'};
+                    }
+                    return asset;
+                });
+                saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('it_assets', JSON.stringify(assets));
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('assetTableBody');
+            tbody.innerHTML = '';
+            assets.forEach(asset => {
+                tbody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-4">${asset.name}</td>
